@@ -15,13 +15,20 @@ export function ReviewPanel(props: {
   readonly worktreeId: string | null
   readonly preferredUnitId: string | null
   readonly historical: boolean
+  /** Open the Viewer when the card first mounts; other cards load it on demand. */
+  readonly defaultOpen: boolean
   readonly t: TranslateNS<'univer'>
   readonly viewerLocale: ViewerLocale
 }): React.ReactElement {
-  const [open, setOpen] = React.useState(!props.historical)
+  const [open, setOpen] = React.useState(props.defaultOpen)
+  // A folded card keeps its Viewer iframe mounted (folding must not reload it),
+  // but a card that was never opened, or closed because its Turn became
+  // historical, must not keep a hidden Univer iframe running in the page.
+  const [everOpened, setEverOpened] = React.useState(props.defaultOpen)
   const [fullscreen, setFullscreen] = React.useState(false)
   const [placeholderHeight, setPlaceholderHeight] = React.useState(0)
   const panelRef = React.useRef<HTMLDialogElement>(null)
+  const wasDefaultOpen = React.useRef(props.defaultOpen)
   const [selected, setSelected] = React.useState<string | undefined>(
     props.preferredUnitId ?? undefined
   )
@@ -52,9 +59,32 @@ export function ReviewPanel(props: {
   const discarded = status === 'discarded'
 
   React.useEffect(() => {
-    if (!wasHistorical.current && props.historical) setOpen(false)
+    if (!wasHistorical.current && props.historical) {
+      setOpen(false)
+      setEverOpened(false)
+    }
     wasHistorical.current = props.historical
   }, [props.historical])
+
+  React.useEffect(() => {
+    if (open) setEverOpened(true)
+  }, [open])
+
+  // Exactly one card owns the auto-open slot (the newest file of the newest
+  // Turn). When another card takes it over, this card folds and releases its
+  // Viewer instead of leaving several Univer iframes in the page.
+  React.useEffect(() => {
+    if (wasDefaultOpen.current !== props.defaultOpen) {
+      if (!props.defaultOpen) {
+        setOpen(false)
+        setEverOpened(false)
+      } else if (!props.historical) {
+        setOpen(true)
+        setEverOpened(true)
+      }
+    }
+    wasDefaultOpen.current = props.defaultOpen
+  }, [props.defaultOpen, props.historical])
 
   React.useEffect(() => {
     if (props.preferredUnitId !== null) setSelected(props.preferredUnitId)
@@ -159,9 +189,9 @@ export function ReviewPanel(props: {
             <div className="uvf_panelUnavailable">
               {props.t(status === 'loading' ? 'dock.loading' : 'dock.unavailable')}
             </div>
-          ) : (
+          ) : everOpened || open ? (
             <iframe className="uvf_panelFrame" src={url} title={title} />
-          )}
+          ) : null}
         </div>
       </div>
     </dialog>

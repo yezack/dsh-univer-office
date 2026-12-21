@@ -134,7 +134,7 @@ const server = createServer(async (req, res) => {
       )
       return
     }
-    if (file !== DEMO_FILE && file !== REL_DEMO_FILE && file !== SECOND_FILE) {
+    if (![DEMO_FILE, REL_DEMO_FILE, SECOND_FILE].some((known) => known.replaceAll('\\', '/') === (file ?? '').replaceAll('\\', '/'))) {
       res.writeHead(404).end()
       return
     }
@@ -800,7 +800,7 @@ const reviewRootEl = document.createElement('div')
 document.body.appendChild(reviewRootEl)
 const reviewRoot = createRoot(reviewRootEl)
 const SESSION_CWD = join(tmpdir(), 'dsh-univer-client-smoke', 'workdir')
-const REL_DEMO_FILE = SESSION_CWD + '/work_班级成绩表/班级管理.univer'
+const REL_DEMO_FILE = join(SESSION_CWD, 'work_班级成绩表', '班级管理.univer')
 const WINDOWS_CWD = 'C:\\Users\\17361\\Documents\\DSH'
 const WINDOWS_FILE = WINDOWS_CWD + '\\学生成绩表.univer'
 let scenario = 0
@@ -852,6 +852,7 @@ const qa = (selector) => Array.from(document.querySelectorAll(selector))
 /** Encode one `/`-separated path the way the file-resource grammar encodes it. */
 const encodeAddressPath = (path) =>
   path
+    .replaceAll('\\', '/')
     .split('/')
     .map((segment) => encodeURIComponent(segment))
     .join('/')
@@ -974,6 +975,13 @@ const previewPaths = Array.from(tailRootEl.querySelectorAll('.uvf_panelMeta')).m
 )
 if (previewPaths.join('|') !== `${DEMO_FILE}|${SECOND_FILE}`)
   throw new Error('preview cards must preserve file order: ' + previewPaths.join(','))
+{
+  const panels = Array.from(tailRootEl.querySelectorAll('.uvf_panel'))
+  if (panels[0]?.querySelector('.uvf_panelFrame') !== null)
+    throw new Error('older file cards in the same Turn must start collapsed')
+  if (panels[1]?.querySelector('.uvf_panelFrame') === null)
+    throw new Error('only the newest file card may open a Viewer by default')
+}
 
 // A temporary Univer file deleted later in the same Turn must lose its card instead of loading forever.
 missingFiles.add(SECOND_FILE)
@@ -1017,6 +1025,17 @@ const historicalSession = {
 tailRoot.render(
   React.createElement(tailEntry.Component, {
     ...tailProps,
+    ...ownerProps(4, [turnFile(DEMO_FILE, WORKTREE)]),
+    ...runtimeProps(historicalSession)
+  })
+)
+await waitFor(
+  '最新回合卡片加载 Viewer',
+  () => tailRootEl.querySelector('.uvf_panelFrame') !== null
+)
+tailRoot.render(
+  React.createElement(tailEntry.Component, {
+    ...tailProps,
     ...ownerProps(3, [turnFile(DEMO_FILE, WORKTREE)]),
     ...runtimeProps(historicalSession)
   })
@@ -1024,6 +1043,10 @@ tailRoot.render(
 await waitFor(
   '旧回合保留新版审阅 header',
   () => tailRootEl.querySelector('.uvf_panel_history') !== null
+)
+await waitFor(
+  '旧回合收起后卸载 Viewer',
+  () => tailRootEl.querySelector('.uvf_panelFrame') === null
 )
 await waitFor(
   '历史 header 显示 worktree 名称',
@@ -1097,6 +1120,23 @@ render(
 await waitFor('Windows 分隔符去重为一个浮窗', () => qa('.uvf_win').length === 1)
 if (!stateRequests.includes(WINDOWS_FILE))
   throw new Error('Win32 target must be polled with native separators: ' + stateRequests.join(', '))
+
+// ---- scenario 0e: several files in one Turn keep a single live window (the newest file) ----
+worktrees = []
+render(
+  sessionWithFiles(
+    [turnFile(DEMO_FILE, null, 'new'), turnFile(SECOND_FILE, null, 'new')],
+    true
+  )
+)
+await waitFor(
+  '多个文件只保留最新一个浮窗',
+  () =>
+    qa('.uvf_win').length === 1 &&
+    q('.uvf_windowFile')?.textContent === 'second.univer'
+)
+if (qa('.uvf_frame').length !== 1)
+  throw new Error('multiple files must never mount more than one floating Viewer iframe')
 
 // ---- scenario 0d: later reads cannot erase a ready transition in the same Turn ----
 worktrees = [wt('ready')]

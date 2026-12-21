@@ -27,7 +27,14 @@ interface OpenWindow {
   readonly preferredUnitId: string | null
 }
 
-/** Float one live Worktree window per file opened during the running Turn. */
+/**
+ * Float one live Worktree window, for the newest file opened so far.
+ *
+ * Every floating window mounts a full Univer Viewer iframe. A conversation that
+ * edits several documents must therefore never keep one window per file: that
+ * stacks dozens of viewers and freezes the page. The remaining files stay
+ * reachable through the Turn review cards and the `.univer` file-tree viewer.
+ */
 export function UniverDock(props: UniverDockProps): React.ReactElement {
   const timeline = props.useChat((snapshot: ChatSnapshot) => snapshot.timeline)
   const cwd = props.useSessions((state: SessionListState) => state.byId[props.sessionId]?.cwd)
@@ -76,11 +83,9 @@ function UniverSessionDock(
       }
     }
     if (additions.length === 0) return
-    setOpen((previous) => {
-      const next = { ...previous }
-      for (const addition of additions) next[addition.file] = addition
-      return next
-    })
+    const latest = additions[additions.length - 1]
+    if (latest === undefined) return
+    setOpen({ [latest.file]: latest })
   }, [turnFiles, livePreviewEnabled])
 
   const files = Object.keys(open)

@@ -46,10 +46,10 @@ export const en = {
   'settings.description': 'Control the live preview window and the conversation review cards.',
   'settings.autoOpenLivePreview': 'Open live previews automatically',
   'settings.autoOpenLivePreviewHint':
-    'Show a floating preview while the agent edits a document. Conversation review cards remain available when this is off.',
+    'Show a floating preview while the agent edits a document (one window for the newest file, so multiple previews do not lag). Conversation review cards remain available when this is off.',
   'settings.conversationReviewCards': 'Show review cards in the conversation',
   'settings.conversationReviewCardsHint':
-    'Render a review card at the end of each Turn that edited a file. Turn this off for a more compact conversation and follow changes from the file-tree preview instead; the live window is unaffected.',
+    'Render a review card at the end of each Turn that edited a file; only the newest file of the latest turn opens by default. Turn this off for a more compact conversation and follow changes from the file-tree preview instead; the live window is unaffected.',
   'settings.overridden': 'Overridden',
   'settings.reset': 'Reset to default',
   'settings.readOnly': 'The current settings document is read-only.',

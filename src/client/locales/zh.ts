@@ -44,10 +44,10 @@ export const zh = {
   'settings.description': '控制实时预览窗口与会话审阅卡片。',
   'settings.autoOpenLivePreview': '自动打开实时预览',
   'settings.autoOpenLivePreviewHint':
-    'Agent 修改文档时自动显示浮动预览窗口；关闭后仍保留会话审阅卡片。',
+    'Agent 修改文档时自动显示浮动预览窗口（只保留最新文件的一个窗口，避免多个预览卡顿）；关闭后仍保留会话审阅卡片。',
   'settings.conversationReviewCards': '在会话中显示审阅卡片',
   'settings.conversationReviewCardsHint':
-    '在每个回合末尾为修改过的文件显示审阅卡片。关闭后会话更紧凑，可改从文件树按需预览跟进改动；实时窗口不受影响。',
+    '在每个回合末尾为修改过的文件显示审阅卡片；默认只展开最新回合的最新文件。关闭后会话更紧凑，可改从文件树按需预览跟进改动；实时窗口不受影响。',
   'settings.overridden': '已覆盖',
   'settings.reset': '恢复默认',
   'settings.readOnly': '当前设置文件为只读。',

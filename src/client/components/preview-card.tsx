@@ -60,15 +60,24 @@ function PreviewCardContent(
     props.sessionId
   )
   const latestTurns = React.useMemo(() => latestWorktreeTurns(props.timeline), [props.timeline])
+  const latestTurn = React.useMemo(() => {
+    let newest = Number.NEGATIVE_INFINITY
+    for (const turnNumber of props.timeline.turns.keys()) {
+      if (turnNumber > newest) newest = turnNumber
+    }
+    return newest
+  }, [props.timeline])
+  const visible = files.filter((target) => !missingFiles.has(target.file))
   return (
     <>
-      {files.map((target) => {
+      {visible.map((target, index) => {
         // Bash or another tool may remove a temporary file after its structured Univer operations.
         // The Host's current workspace state is authoritative, so no historical shell is rendered.
-        if (missingFiles.has(target.file)) return null
         const outcome = outcomeOfTurnFile(target)
         const worktreeId = outcome.primaryWorktreeId ?? pendingWorktree(target)
-        const historical = worktreeId !== null && latestTurns.get(worktreeId) !== props.matched.turn
+        const historical =
+          props.matched.turn !== latestTurn ||
+          (worktreeId !== null && latestTurns.get(worktreeId) !== props.matched.turn)
         return (
           <ReviewPanel
             key={target.file}
@@ -77,6 +86,7 @@ function PreviewCardContent(
             worktreeId={worktreeId}
             preferredUnitId={outcome.preferredUnitId}
             historical={historical}
+            defaultOpen={!historical && index === visible.length - 1}
             t={props.t}
             viewerLocale={props.getViewerLocale()}
           />
