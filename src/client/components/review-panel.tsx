@@ -16,19 +16,20 @@ export function ReviewPanel(props: {
   readonly preferredUnitId: string | null
   readonly historical: boolean
   /** Open the Viewer when the card first mounts; other cards load it on demand. */
-  readonly defaultOpen: boolean
+  readonly defaultOpen?: boolean
   readonly t: TranslateNS<'univer'>
   readonly viewerLocale: ViewerLocale
 }): React.ReactElement {
-  const [open, setOpen] = React.useState(props.defaultOpen)
+  const defaultOpen = props.defaultOpen ?? !props.historical
+  const [open, setOpen] = React.useState(defaultOpen)
   // A folded card keeps its Viewer iframe mounted (folding must not reload it),
   // but a card that was never opened, or closed because its Turn became
   // historical, must not keep a hidden Univer iframe running in the page.
-  const [everOpened, setEverOpened] = React.useState(props.defaultOpen)
+  const [everOpened, setEverOpened] = React.useState(defaultOpen)
   const [fullscreen, setFullscreen] = React.useState(false)
   const [placeholderHeight, setPlaceholderHeight] = React.useState(0)
   const panelRef = React.useRef<HTMLDialogElement>(null)
-  const wasDefaultOpen = React.useRef(props.defaultOpen)
+  const wasDefaultOpen = React.useRef(defaultOpen)
   const [selected, setSelected] = React.useState<string | undefined>(
     props.preferredUnitId ?? undefined
   )
@@ -74,8 +75,8 @@ export function ReviewPanel(props: {
   // Turn). When another card takes it over, this card folds and releases its
   // Viewer instead of leaving several Univer iframes in the page.
   React.useEffect(() => {
-    if (wasDefaultOpen.current !== props.defaultOpen) {
-      if (!props.defaultOpen) {
+    if (wasDefaultOpen.current !== defaultOpen) {
+      if (!defaultOpen) {
         setOpen(false)
         setEverOpened(false)
       } else if (!props.historical) {
@@ -83,8 +84,8 @@ export function ReviewPanel(props: {
         setEverOpened(true)
       }
     }
-    wasDefaultOpen.current = props.defaultOpen
-  }, [props.defaultOpen, props.historical])
+    wasDefaultOpen.current = defaultOpen
+  }, [defaultOpen, props.historical])
 
   React.useEffect(() => {
     if (props.preferredUnitId !== null) setSelected(props.preferredUnitId)
