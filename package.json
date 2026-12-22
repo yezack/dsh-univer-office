@@ -1,6 +1,6 @@
 {
   "name": "@yezack/dsh-univer-office",
-  "version": "0.3.11",
+  "version": "0.3.12",
   "description": "DSH × Univer integration with a bundled collaboration Gateway and Viewer: inline previews, live floating Worktree windows, and session-end review actions in DeepSeek Harness.",
   "type": "module",
   "main": "./lib/index.js",
@@ -95,7 +95,7 @@
     "@puppeteer/browsers": "^3.2.0",
     "@univerjs-pro/cli-assets": "0.1.0",
     "libsql": "^0.5.29",
-    "puppeteer-core": "^25.7.0"
+    "puppeteer-core": "20.3.0"
   },
   "peerDependencies": {
     "@deepseek-ai/cordis": "^4.0.2",
